@@ -241,6 +241,44 @@ export async function getUserAttributesFromSignals(sessionId: string): Promise<U
   }
 }
 
+// Agentic context returned by our /api/agentic-context route.
+export interface AgenticContext {
+  attribute_key: string;
+  identifier: string;
+  name: string;
+  started_at_ms: number;
+  events: Record<string, unknown>[];
+  prompt?: string;
+  version?: number;
+}
+
+// Retrieve the agentic context for the current session via our API route and
+// print both the structured JSON and the LLM-ready narrative to the browser
+// console. The server also logs them to the server console.
+export async function getAgenticContextFromSignals(sessionId: string): Promise<void> {
+  try {
+    const response = await fetch('/api/agentic-context', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ sessionId }),
+    });
+
+    const data = await response.json();
+
+    if (data.success) {
+      const context = data.context as AgenticContext;
+      console.log('✅ Agentic context (json):', context);
+      console.log('✅ Agentic context (narrative):\n' + data.narrative);
+    } else {
+      console.error('Agentic context API error:', data.error);
+    }
+  } catch (error) {
+    console.error('Error retrieving agentic context from Signals:', error);
+  }
+}
+
 // Test function to call on page load
 export async function testSignalsOnPageLoad(): Promise<void> {
   if (typeof window === 'undefined') {
@@ -258,10 +296,13 @@ export async function testSignalsOnPageLoad(): Promise<void> {
     }
     
     const attributes = await getUserAttributesFromSignals(sessionId);
-    
+
     if (attributes) {
       console.log('✅ Successfully retrieved user attributes:', attributes);
     }
+
+    // Retrieve and print the agentic context for this session.
+    await getAgenticContextFromSignals(sessionId);
   } catch (error) {
     console.error('❌ Error testing Signals on page load:', error);
   }
